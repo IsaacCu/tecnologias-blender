@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML Code Builder</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --panel: #161b22;
+            --accent: #f0883e;
+            --text: #c9d1d9;
+            --success: #238636;
+            --border: #30363d;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--panel);
+            padding: 15px 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .title { font-weight: bold; color: var(--accent); font-size: 1.2rem; }
+        .level-tag { background: #21262d; padding: 4px 12px; border-radius: 12px; font-size: 0.9rem; }
+
+        .instructions {
+            background: var(--panel);
+            padding: 15px 20px;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent);
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            height: 320px;
+        }
+
+        @media (max-width: 700px) {
+            .workspace { grid-template-columns: 1fr; height: auto; }
+        }
+
+        .box {
+            background: var(--panel);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .box-title {
+            background: #21262d;
+            padding: 8px 15px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #8b949e;
+            text-transform: uppercase;
+        }
+
+        textarea {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            color: #58a6ff;
+            border: none;
+            padding: 15px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.95rem;
+            resize: none;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-run { background: #238636; color: white; }
+        .btn-run:hover { background: #2ea043; }
+
+        .btn-next { background: var(--accent); color: white; display: none; }
+        .btn-next:hover { opacity: 0.9; }
+
+        .feedback {
+            text-align: center;
+            font-weight: bold;
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="title">🛠️ HTML Lab: Aprende Construyendo</div>
+        <div class="level-tag" id="level-num">Nivel 1 de 4</div>
+    </div>
+
+    <div class="instructions" id="instructions">Cargando...</div>
+
+    <div class="workspace">
+        <div class="box">
+            <div class="box-title">Editor HTML</div>
+            <textarea id="code-editor" spellcheck="false"></textarea>
+        </div>
+        <div class="box">
+            <div class="box-title">Vista Previa en Vivo</div>
+            <iframe id="preview"></iframe>
+        </div>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="controls">
+        <button class="btn btn-run" id="run-btn" onclick="checkCode()">Verificar Código ➔</button>
+        <button class="btn btn-next" id="next-btn" onclick="nextLevel()">Siguiente Nivel ➔</button>
+    </div>
+</div>
+
+<script>
+    const levels = [
+        {
+            title: "1. Encabezados",
+            desc: "Crea un título principal usando la etiqueta <code>&lt;h1&gt;</code> que diga <strong>Hola Mundo</strong>.",
+            initial: "\n",
+            validate: (code) => /<h1>\s*Hola Mundo\s*<\/h1>/i.test(code)
+        },
+        {
+            title: "2. Párrafos y Énfasis",
+            desc: "Crea un párrafo con <code>&lt;p&gt;</code> que contenga la frase 'Aprendiendo HTML' y envuelve la palabra 'HTML' en una etiqueta <code>&lt;b&gt;</code> para negrita.",
+            initial: "<p>Aprendiendo HTML</p>",
+            validate: (code) => /<p>.*Aprendiendo\s*<b>\s*HTML\s*<\/b>.*<\/p>/i.test(code)
+        },
+        {
+            title: "3. Enlaces (Links)",
+            desc: "Crea un enlace con <code>&lt;a&gt;</code> cuyo atributo <code>href</code> apunte a <code>https://google.com</code> y el texto visible sea <strong>Buscar</strong>.",
+            initial: "<a href=\"\">Texto</a>",
+            validate: (code) => /<a\s+[^>]*href=["']https:\/\/google\.com["'][^>]*>\s*Buscar\s*<\/a>/i.test(code)
+        },
+        {
+            title: "4. Botones e Interacción",
+            desc: "Crea un botón usando la etiqueta <code>&lt;button&gt;</code> que diga <strong>Enviar</strong>.",
+            initial: "",
+            validate: (code) => /<button>\s*Enviar\s*<\/button>/i.test(code)
+        }
+    ];
+
+    let currentLevel = 0;
+
+    const editor = document.getElementById('code-editor');
+    const preview = document.getElementById('preview');
+    const feedback = document.getElementById('feedback');
+    const nextBtn = document.getElementById('next-btn');
+
+    function loadLevel() {
+        const lvl = levels[currentLevel];
+        document.getElementById('level-num').innerText = `Nivel ${currentLevel + 1} de ${levels.length}`;
+        document.getElementById('instructions').innerHTML = `<strong>${lvl.title}:</strong> ${lvl.desc}`;
+        editor.value = lvl.initial;
+        feedback.innerText = '';
+        nextBtn.style.display = 'none';
+        updatePreview();
+    }
+
+    function updatePreview() {
+        const doc = preview.contentDocument || preview.contentWindow.document;
+        doc.open();
+        doc.write(editor.value);
+        doc.close();
+    }
+
+    editor.addEventListener('input', updatePreview);
+
+    function checkCode() {
+        const lvl = levels[currentLevel];
+        if (lvl.validate(editor.value)) {
+            feedback.style.color = '#2ed573';
+            feedback.innerText = '¡Excelente! El código cumple con el objetivo.';
+            nextBtn.style.display = 'block';
+        } else {
+            feedback.style.color = '#ff4757';
+            feedback.innerText = 'Casi... Revisa la estructura requerida e inténtalo de nuevo.';
+        }
+    }
+
+    function nextLevel() {
+        currentLevel++;
+        if (currentLevel < levels.length) {
+            loadLevel();
+        } else {
+            document.querySelector('.container').innerHTML = `
+                <div class="instructions" style="text-align:center; padding: 40px;">
+                    <h2>🎉 ¡Has completado todos los niveles!</h2>
+                    <p>Ya conoces la estructura básica de los elementos en HTML.</p>
+                    <button class="btn btn-run" onclick="location.reload()" style="max-width:200px; margin:20px auto 0;">Reiniciar Juego</button>
+                </div>
+            `;
+        }
+    }
+
+    loadLevel();
+</script>
+
+</body>
+</html>
